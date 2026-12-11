@@ -407,6 +407,31 @@ function applyResize(
   return { x, y, width, height };
 }
 
+/**
+ * 縦横比を開始セルに合わせる（画像レイヤの「縦横比を保つ」）。
+ * 辺のハンドルは動かした軸に合わせて反対の軸を中央基準で伸縮し、角のハンドルは
+ * 変化の大きい軸に合わせて、つかんだ角の対角を固定する。
+ */
+function keepAspect(cell: AreaCell, start: AreaCell, handle: Handle): AreaCell {
+  const ratio = start.width / start.height;
+  let { x, y, width, height } = cell;
+  const byWidth =
+    handle === 'e' || handle === 'w'
+      ? true
+      : handle === 'n' || handle === 's'
+        ? false
+        : Math.abs(width / start.width - 1) >= Math.abs(height / start.height - 1);
+  if (byWidth) height = Math.max(MIN_SIZE, width / ratio);
+  else width = Math.max(MIN_SIZE, height * ratio);
+  if (handle === 'e' || handle === 'w') y = start.y + (start.height - height) / 2;
+  else if (handle === 'n' || handle === 's') x = start.x + (start.width - width) / 2;
+  else {
+    if (handle.includes('n')) y = start.y + start.height - height;
+    if (handle.includes('w')) x = start.x + start.width - width;
+  }
+  return { x, y, width, height };
+}
+
 /** 整数化済みセル同士の同値判定（ドラッグ中の無駄な store 更新を抑えるため）。 */
 function sameCell(a: AreaCell | null, b: AreaCell): boolean {
   return (
@@ -803,6 +828,14 @@ export interface WallPreviewProps {
  * 色・グラデーション・stretch の画像は全面＝キャンバス端と同じ。contain / cover は
  * 描画矩形の計算に画像の実寸が要るため対象外。
  */
+/** 自由配置の画像レイヤで「縦横比を保つ」が有効か（ドラッグ中は store を直接読む）。 */
+function isAspectLocked(layerId: string): boolean {
+  const l = useWallStore
+    .getState()
+    .wall.background.layers.find((x) => x.id === layerId);
+  return l?.type === 'image' && l.fit === 'manual' && !!l.keepAspect;
+}
+
 function layerBoxCell(l: BackgroundLayer): AreaCell | null {
   if (l.type === 'shape') return l.transform;
   if (l.type === 'image' && l.fit === 'manual' && l.transform) {
@@ -1163,6 +1196,13 @@ export function WallPreview({
           nextCell = result.cell;
           hitX = result.hitX;
           hitY = result.hitY;
+        }
+        if (item.ref.kind === 'layer' && isAspectLocked(item.ref.layerId)) {
+          const kept = keepAspect(nextCell, item.startCell, drag.mode.handle);
+          // 比率合わせで動いた軸はスナップ位置から外れるので指示線を消す
+          if (kept.width !== nextCell.width || kept.x !== nextCell.x) hitX = null;
+          if (kept.height !== nextCell.height || kept.y !== nextCell.y) hitY = null;
+          nextCell = kept;
         }
         const nextFloored = floorCell(nextCell);
         if (!rememberDragResult(drag, nextFloored, hitX, hitY)) return;

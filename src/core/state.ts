@@ -125,6 +125,8 @@ export interface ImageLayer {
   fit: 'stretch' | 'cover' | 'contain' | 'manual';
   /** fit='manual' のときの宛先矩形（絶対 px・整数）。未設定なら stretch 同等。 */
   transform?: { x: number; y: number; width: number; height: number };
+  /** fit='manual' で縦横比を保って変形する（アプリ内部の編集設定。パックには編集データとしてのみ残す）。 */
+  keepAspect?: boolean;
   /** 画像内のクロップ矩形（fit に応じて使用）。省略時は全体。 */
   crop?: { x: number; y: number; width: number; height: number };
   /** UI 表示用の元ファイル名（任意）。 */
