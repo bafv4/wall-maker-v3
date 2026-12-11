@@ -413,8 +413,39 @@ function ImageEditor({
       const next = { ...cur, [field]: v };
       if (next.width < 1) next.width = 1;
       if (next.height < 1) next.height = 1;
+      // 縦横比を保つときは、幅・高さの片方を変えたらもう片方を今の比率で追従させる
+      if (layer.keepAspect && cur.width > 0 && cur.height > 0) {
+        const ratio = cur.width / cur.height;
+        if (field === 'width') next.height = Math.max(1, Math.floor(next.width / ratio));
+        if (field === 'height') next.width = Math.max(1, Math.floor(next.height * ratio));
+      }
       onUpdate({ type: 'image', transform: next });
     };
+
+  /** 有効にしたら、高さを画像（クロップ後）の縦横比に合わせてから固定する。 */
+  const handleKeepAspectChange = async (keepAspect: boolean) => {
+    const cur = layer.transform;
+    if (!keepAspect || !cur) {
+      onUpdate({ type: 'image', keepAspect });
+      return;
+    }
+    let size: { width: number; height: number } | null = layer.crop ?? null;
+    if (!size && previewUrl) {
+      const img = new Image();
+      img.src = previewUrl;
+      try {
+        await img.decode();
+        size = { width: img.naturalWidth, height: img.naturalHeight };
+      } catch {
+        size = null;
+      }
+    }
+    const height =
+      size && size.width > 0 && size.height > 0
+        ? Math.max(1, Math.floor((cur.width * size.height) / size.width))
+        : cur.height;
+    onUpdate({ type: 'image', keepAspect, transform: { ...cur, height } });
+  };
 
   return (
     <div className="space-y-3">
@@ -518,6 +549,13 @@ function ImageEditor({
               />
             </label>
           </div>
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 text-xs text-violet-700 dark:text-violet-300">
+            {t('background.image.keepAspect')}
+            <Switch
+              checked={!!layer.keepAspect}
+              onChange={(b) => void handleKeepAspectChange(b)}
+            />
+          </label>
         </div>
       )}
 

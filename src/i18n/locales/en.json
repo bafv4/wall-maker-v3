@@ -252,6 +252,7 @@
       },
       "manualTitle": "Free placement (transform)",
       "manualHint": "Editable in preview too",
+      "keepAspect": "Keep aspect ratio",
       "adjust": {
         "title": "Color & blur",
         "reset": "Reset",

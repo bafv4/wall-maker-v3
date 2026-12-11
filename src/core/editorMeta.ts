@@ -67,6 +67,7 @@ type MetaLayer =
       mimeType?: string;
       fit: ImageLayer['fit'];
       transform?: AreaCell;
+      keepAspect?: boolean;
       crop?: AreaCell;
       originalFileName?: string;
       /** 省略時は無補正（色調補正の導入前に書き出したメタも同じ形で読める）。 */
@@ -144,6 +145,7 @@ export function addEditorMeta(pack: VirtualPack, state: WallState): void {
           mimeType: l.source.mimeType,
           fit: l.fit,
           transform: l.transform,
+          keepAspect: l.keepAspect || undefined,
           crop: l.crop,
           originalFileName: l.originalFileName,
           adjust: l.adjust,
@@ -294,6 +296,7 @@ function parseMetaLayer(raw: unknown, pack: VirtualPack): BackgroundLayer | null
         visible,
       };
       if (transform) layer.transform = transform;
+      if (raw.keepAspect === true) layer.keepAspect = true;
       if (crop) layer.crop = crop;
       if (typeof raw.originalFileName === 'string') {
         layer.originalFileName = raw.originalFileName;

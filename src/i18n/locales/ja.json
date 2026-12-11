@@ -252,6 +252,7 @@
       },
       "manualTitle": "自由配置 (transform)",
       "manualHint": "プレビューでも操作可",
+      "keepAspect": "縦横比を保つ",
       "adjust": {
         "title": "色調・ぼかし",
         "reset": "リセット",
